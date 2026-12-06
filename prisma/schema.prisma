@@ -1,0 +1,194 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Profile {
+  id                 String               @id @default(uuid())
+  profileCode        String               @unique
+  gender             Gender
+  fullName           String
+  age                Int
+  dateOfBirth        DateTime?
+  height             String?
+  city               String
+  nativePlace        String?
+  education          String
+  profession         String
+  incomeRange        String?
+  maritalStatus      String
+  community          String?
+  religiousPractice  String?
+  familySummary      String?
+  guardianPhone      String
+  candidatePhone     String?
+  // TODO: encrypt at rest using field-level encryption before production launch
+  photoUrl           String?
+  // TODO: encrypt at rest using field-level encryption before production launch
+  biodataUrl         String?
+  verificationStatus VerificationStatus   @default(UNVERIFIED)
+  onboardingStatus   OnboardingStatus     @default(FORM_SUBMITTED)
+  paymentStatus      PaymentStatus        @default(UNPAID)
+  paymentAmount      Int?
+  paymentScreenshotUrl String?
+  paidAt             DateTime?
+  biodataStatus      BiodataStatus        @default(NOT_CREATED)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  preferences        Preference?
+  matchesAsA         Match[]              @relation("ProfileA")
+  matchesAsB         Match[]              @relation("ProfileB")
+  whatsappMessages   WhatsAppMessage[]
+}
+
+model Preference {
+  id                              String   @id @default(uuid())
+  profileId                       String   @unique
+  profile                         Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  preferredAgeMin                 Int
+  preferredAgeMax                 Int
+  preferredCities                 String[]
+  preferredEducation              String[]
+  preferredProfessions            String[]
+  minimumIncomeRange              String?
+  preferredCommunities            String[]
+  religiousPreference             String?
+  workingAfterMarriagePreference  String?
+  relocationPreference            String?
+  dealBreakers                    String[]
+  createdAt                       DateTime @default(now())
+  updatedAt                       DateTime @updatedAt
+}
+
+model Match {
+  id               String       @id @default(uuid())
+  profileAId       String
+  profileBId       String
+  profileA         Profile      @relation("ProfileA", fields: [profileAId], references: [id], onDelete: Cascade)
+  profileB         Profile      @relation("ProfileB", fields: [profileBId], references: [id], onDelete: Cascade)
+  score            Int
+  scoreBreakdown   Json
+  hardRejectReasons String[]
+  status           MatchStatus  @default(CREATED)
+  profileAResponse ResponseType?
+  profileBResponse ResponseType?
+  adminStatus      AdminStatus  @default(PENDING)
+  adminNotes       String?
+  contactSharedAt  DateTime?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@unique([profileAId, profileBId])
+}
+
+model WhatsAppMessage {
+  id                String      @id @default(uuid())
+  profileId         String
+  profile           Profile     @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  matchId           String?
+  phone             String
+  direction         Direction
+  messageType       String
+  templateName      String?
+  payload           Json
+  mockMessageText   String?
+  whatsappMessageId String?
+  deliveryStatus    String?
+  createdAt         DateTime    @default(now())
+}
+
+model AuditLog {
+  id         String    @id @default(uuid())
+  actorType  String
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json?
+  createdAt  DateTime  @default(now())
+}
+
+model MessageTemplate {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  title       String
+  description String?
+  body        String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+enum Gender {
+  GROOM
+  BRIDE
+}
+
+enum VerificationStatus {
+  UNVERIFIED
+  PHONE_VERIFIED
+  REVIEWED
+  VERIFIED
+}
+
+enum OnboardingStatus {
+  FORM_SUBMITTED
+  PAYMENT_PENDING
+  PAYMENT_DONE
+  BIODATA_DRAFTED
+  BIODATA_APPROVED
+  ACTIVE
+  INACTIVE
+  DELETED
+  BLOCKED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  WAIVED
+  REFUNDED
+}
+
+enum BiodataStatus {
+  NOT_CREATED
+  DRAFTED
+  SENT_FOR_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum MatchStatus {
+  CREATED
+  PREVIEW_SENT_TO_A
+  A_INTERESTED
+  A_REJECTED
+  PREVIEW_SENT_TO_B
+  B_INTERESTED
+  B_REJECTED
+  MUTUAL_INTEREST
+  ADMIN_REVIEW
+  ADMIN_APPROVED
+  CONTACT_SHARED
+  CLOSED
+}
+
+enum ResponseType {
+  INTERESTED
+  REJECTED
+  MORE_DETAILS
+}
+
+enum AdminStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum Direction {
+  INBOUND
+  OUTBOUND
+}
