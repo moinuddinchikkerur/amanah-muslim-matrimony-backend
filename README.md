@@ -185,7 +185,7 @@ After the WhatsApp status is connected, admin-approved preview sends and contact
 recipient.candidatePhone ?? recipient.guardianPhone
 ```
 
-For example, seeded `G-1001` uses `+919066633895` as candidate phone.
+For example, seeded `G-1001` uses `+918296004973` as candidate phone.
 
 Record replies:
 
